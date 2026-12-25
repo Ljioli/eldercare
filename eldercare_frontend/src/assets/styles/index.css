@@ -1,0 +1,56 @@
+/* ============ 全局主题：学术蓝 ============ */
+:root {
+  /* 主色 */
+  --el-color-primary: #0b4f8c;
+  --el-color-primary-light-3: #3c72a3;
+  --el-color-primary-light-5: #6e97bb;
+  --el-color-primary-light-7: #a0bcd1;
+  --el-color-primary-light-8: #c9d9e8;
+  --el-color-primary-light-9: #eaf2fa;
+  --el-color-primary-dark-2: #093f70;
+
+  --primary: #0b4f8c;
+  --primary-light: #eaf2fa;
+  --bg-content: #ffffff;
+  --bg-page: #f5f7fa;
+  --text-main: #303133;
+  --text-sub: #606266;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  width: 100%;
+}
+
+body {
+  font-family: 'Microsoft YaHei', '微软雅黑', 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+  color: var(--text-main);
+  background-color: var(--bg-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* 滚动条美化 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: #c9d9e8;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #a0bcd1;
+}
