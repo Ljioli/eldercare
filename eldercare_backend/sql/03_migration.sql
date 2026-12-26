@@ -37,6 +37,9 @@ SET @sql = IF(
 );
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
+-- 修正 elder.status 默认值为 0（待入住）——模块1顺手修正，旧库默认值原为 2
+ALTER TABLE `elder` MODIFY COLUMN `status` TINYINT NOT NULL DEFAULT 0 COMMENT '状态：0-待入住 1-在住 2-外出 3-退住';
+
 -- ---------------------------------------------------------------
 -- 2. leave_application 表：由「老人外出申请」改为「护工请假申请」
 --    说明：旧结构含 elder_id / applicant_id / review_time，

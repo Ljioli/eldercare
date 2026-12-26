@@ -1,13 +1,19 @@
 <script setup>
-// 首页（占位）：仅展示欢迎信息，业务看板后续实现
+import { computed } from 'vue'
+import { useUserStore } from '@/store/user'
+
+const userStore = useUserStore()
+const userInfo = computed(() => userStore.userInfo || {})
+const displayName = computed(() => userInfo.value.realName || userInfo.value.username || '用户')
 </script>
 
 <template>
   <div class="dashboard">
     <el-card shadow="never" class="welcome-card">
       <div class="welcome">
-        <h2>欢迎使用养老院综合服务系统</h2>
-        <p>当前为项目骨架阶段（模块 0），业务功能将在后续模块中逐步实现。</p>
+        <h2>欢迎，{{ displayName }}</h2>
+        <p>您当前以「{{ userInfo.roleName }}」身份登录养老院综合服务系统。</p>
+        <p class="sub">业务功能将在后续模块中逐步实现。</p>
       </div>
     </el-card>
   </div>
@@ -27,5 +33,10 @@
 .welcome p {
   color: var(--text-sub);
   font-size: 14px;
+}
+
+.welcome .sub {
+  margin-top: 8px;
+  font-size: 13px;
 }
 </style>

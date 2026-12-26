@@ -3,12 +3,7 @@ import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/store/user'
 import { ElMessageBox } from 'element-plus'
-import { HomeFilled } from '@element-plus/icons-vue'
 
-/**
- * 主框架布局：左侧菜单 + 顶部栏 + 内容区
- * 菜单按角色动态渲染（业务路由后续补充）。
- */
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
@@ -17,16 +12,40 @@ const isCollapse = ref(false)
 
 const activeMenu = computed(() => route.path)
 
-// 菜单数据（后续随业务模块扩充）
-const menus = [
-  {
-    path: '/dashboard',
-    title: '首页',
-    icon: 'HomeFilled',
-  },
+// 管理员菜单：预留全部业务入口
+const adminMenus = [
+  { path: '/dashboard', title: '首页', icon: 'HomeFilled' },
+  { path: '/admission-review', title: '入住审核', icon: 'Checked' },
+  { path: '/elder', title: '老人管理', icon: 'Avatar' },
+  { path: '/room', title: '房间床位', icon: 'OfficeBuilding' },
+  { path: '/care', title: '照护管理', icon: 'FirstAidKit' },
+  { path: '/finance', title: '费用管理', icon: 'Money' },
+  { path: '/announcement', title: '公告管理', icon: 'Bell' },
+  { path: '/user', title: '用户管理', icon: 'UserFilled' },
 ]
 
-const userInfo = computed(() => userStore.userInfo || { username: '演示用户', roleName: '管理员' })
+// 家属菜单
+const familyMenus = [
+  { path: '/dashboard', title: '首页', icon: 'HomeFilled' },
+  { path: '/admission-apply', title: '入住申请', icon: 'DocumentAdd' },
+  { path: '/my-applications', title: '我的申请', icon: 'List' },
+]
+
+// 护工菜单
+const caregiverMenus = [
+  { path: '/dashboard', title: '首页', icon: 'HomeFilled' },
+]
+
+const menus = computed(() => {
+  const role = userStore.role
+  if (role === 0) return adminMenus
+  if (role === 1) return familyMenus
+  if (role === 2) return caregiverMenus
+  return []
+})
+
+const userInfo = computed(() => userStore.userInfo || { realName: '', roleName: '' })
+const displayName = computed(() => userInfo.value.realName || userInfo.value.username || '用户')
 
 const handleLogout = () => {
   ElMessageBox.confirm('确认退出登录吗？', '提示', {
@@ -39,6 +58,10 @@ const handleLogout = () => {
       router.push('/login')
     })
     .catch(() => {})
+}
+
+const goProfile = () => {
+  router.push('/profile')
 }
 </script>
 
@@ -64,6 +87,10 @@ const handleLogout = () => {
           <el-icon><component :is="m.icon" /></el-icon>
           <template #title>{{ m.title }}</template>
         </el-menu-item>
+        <el-menu-item index="/profile">
+          <el-icon><User /></el-icon>
+          <template #title>个人中心</template>
+        </el-menu-item>
       </el-menu>
     </el-aside>
 
@@ -77,18 +104,19 @@ const handleLogout = () => {
           <span class="header-title">{{ route.meta.title || '首页' }}</span>
         </div>
         <div class="header-right">
-          <el-dropdown>
+          <el-dropdown @command="(cmd) => cmd === 'profile' ? goProfile() : handleLogout()">
             <span class="user-info">
               <el-avatar :size="30" style="background: var(--primary)">
-                {{ userInfo.username.charAt(0) }}
+                {{ displayName.charAt(0) }}
               </el-avatar>
-              <span class="user-name">{{ userInfo.username }}</span>
+              <span class="user-name">{{ displayName }}</span>
+              <el-tag size="small" type="primary" effect="plain">{{ userInfo.roleName }}</el-tag>
               <el-icon><ArrowDown /></el-icon>
             </span>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item disabled>{{ userInfo.roleName }}</el-dropdown-item>
-                <el-dropdown-item divided @click="handleLogout">退出登录</el-dropdown-item>
+                <el-dropdown-item command="profile">个人中心</el-dropdown-item>
+                <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>

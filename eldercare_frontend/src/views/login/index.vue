@@ -3,13 +3,12 @@ import { ref, reactive } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { User, Lock } from '@element-plus/icons-vue'
+import { login } from '@/api/auth'
+import { useUserStore } from '@/store/user'
 
-/**
- * 登录页（占位）
- * 本模块仅搭建页面骨架与表单校验，登录接口后续实现。
- */
 const router = useRouter()
 const route = useRoute()
+const userStore = useUserStore()
 
 const formRef = ref()
 const loading = ref(false)
@@ -25,14 +24,29 @@ const rules = {
 }
 
 const handleLogin = () => {
-  formRef.value.validate((valid) => {
+  formRef.value.validate(async (valid) => {
     if (!valid) return
     loading.value = true
-    // TODO: 接入真实登录接口，本模块为占位实现
-    setTimeout(() => {
+    try {
+      const data = await login({ username: form.username, password: form.password })
+      // 保存 token 与用户信息
+      userStore.setToken(data.token)
+      userStore.setUserInfo({
+        id: data.id,
+        username: data.username,
+        realName: data.realName,
+        role: data.role,
+        roleName: data.roleName,
+      })
+      ElMessage.success('登录成功')
+      // 按角色进入首页（所有角色默认首页）
+      const redirect = route.query.redirect
+      router.push(redirect || '/')
+    } catch (e) {
+      // 错误提示已在 request 拦截器统一处理
+    } finally {
       loading.value = false
-      ElMessage.info('登录接口待实现（模块0 为骨架搭建）')
-    }, 500)
+    }
   })
 }
 </script>
@@ -84,7 +98,7 @@ const handleLogin = () => {
       </el-form>
 
       <div class="login-tip">
-        <span>演示账号请见项目 README.md</span>
+        <span>演示账号：admin / family01 / caregiver01（密码 123456）</span>
       </div>
     </div>
   </div>

@@ -1,13 +1,22 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 
 /**
  * 用户状态管理
- * 本模块仅维护 token / 用户信息的基础能力，登录接口后续实现。
  */
 export const useUserStore = defineStore('user', () => {
   const token = ref(localStorage.getItem('token') || '')
   const userInfo = ref(JSON.parse(localStorage.getItem('userInfo') || 'null'))
+
+  // 角色名称映射
+  const roleNameMap = { 0: '管理员', 1: '家属', 2: '护工' }
+
+  const roleName = computed(() => {
+    if (!userInfo.value) return ''
+    return roleNameMap[userInfo.value.role] || ''
+  })
+
+  const role = computed(() => (userInfo.value ? userInfo.value.role : null))
 
   function setToken(value) {
     token.value = value
@@ -26,5 +35,5 @@ export const useUserStore = defineStore('user', () => {
     localStorage.removeItem('userInfo')
   }
 
-  return { token, userInfo, setToken, setUserInfo, clearToken }
+  return { token, userInfo, roleName, role, setToken, setUserInfo, clearToken }
 })

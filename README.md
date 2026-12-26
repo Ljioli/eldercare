@@ -1,6 +1,6 @@
 # 养老院综合服务系统（基于大模型 API）
 
-> 本科毕业设计项目 —— 模块 0：项目骨架与数据库设计
+> 本科毕业设计项目 —— 模块 0：项目骨架与数据库设计 + 模块 1：登录、权限与三角色框架 + 模块 2：老人档案、入住申请与床位分配
 
 基于大模型 API 的养老院综合服务系统，为管理员、家属、护工三类角色提供老人信息管理、照护服务、健康监测、膳食管理、费用管理等综合服务。
 
@@ -12,12 +12,12 @@
 | --- | --- |
 | 前端 | Vue 3 + Vite + Element Plus + Pinia + Axios + ECharts |
 | 后端 | Java 17 + Spring Boot 3 + MyBatis-Plus + MySQL 8 |
-| 认证 | JWT（本模块仅提供工具类，未实现完整登录） |
+| 认证 | JWT + BCrypt（登录、权限、三角色框架） |
 
-**角色**：管理员（ADMIN）、家属（FAMILY）、护工（CAREGIVER）。老人不设登录端。
+**角色**：管理员（ADMIN=0）、家属（FAMILY=1）、护工（CAREGIVER=2）。老人不设登录端。
 
-**本模块范围**：仅搭建项目骨架与数据库设计，**不实现具体业务功能**。
-不包含：护工薪资、真实支付、医生端、医疗诊断。
+**已实现**：登录、当前用户、修改密码、个人中心、管理员用户管理、JWT 拦截器、角色校验、数据范围校验工具。
+**未实现**：老人/床位/照护等业务模块（模块2及以后）；不包含护工薪资、真实支付、医生端、医疗诊断。
 
 ---
 
@@ -35,14 +35,14 @@ eldercare/
 │   └── src/main/
 │       ├── java/com/eldercare/
 │       │   ├── EldercareApplication.java  # 启动类
-│       │   ├── controller/                # 控制层（HealthController 健康检查）
-│       │   ├── service/                   # 服务层（含 impl/）
+│       │   ├── controller/                # 控制层（AuthController、UserController、HealthController）
+│       │   ├── service/                   # 服务层（Auth、User、DataScope、OperationLog）
 │       │   ├── mapper/                    # 数据访问层
-│       │   ├── entity/                    # 实体（BaseEntity 基类）
+│       │   ├── entity/                    # 实体（SysUser、SysOperationLog 等）
 │       │   ├── dto/                       # 数据传输对象
 │       │   ├── vo/                        # 视图对象
-│       │   ├── config/                    # 配置（MyBatis-Plus、跨域、字段填充）
-│       │   ├── common/                    # 通用（Result 统一返回、异常、状态码）
+│       │   ├── config/                    # 配置（JwtInterceptor、WebMvcConfig、跨域、MyBatis-Plus、字段填充）
+│       │   ├── common/                    # 通用（Result、ResultCode、异常、RequireRole、UserContext、RoleConstants）
 │       │   └── util/                      # 工具（JwtUtil）
 │       └── resources/
 │           └── application.yml            # 配置（数据库、JWT、MyBatis-Plus、端口）
@@ -53,13 +53,17 @@ eldercare/
     └── src/
         ├── main.js                        # 入口（注册 Element Plus、Pinia、Router）
         ├── App.vue
-        ├── router/index.js                # 路由 + 路由守卫骨架
-        ├── store/user.js                  # Pinia 用户状态
+        ├── api/                           # 接口封装（auth.js、user.js）
+        ├── router/index.js                # 路由 + 路由守卫（登录 + 角色校验）
+        ├── store/user.js                  # Pinia 用户状态（token、角色）
         ├── utils/request.js               # Axios 封装（Token、统一错误提示）
-        ├── layout/index.vue               # 主框架（左侧菜单 + 顶部栏）
+        ├── layout/index.vue               # 主框架（按角色菜单 + 顶部栏）
         ├── views/
-        │   ├── login/index.vue            # 登录页（占位）
-        │   └── dashboard/index.vue        # 首页（占位）
+        │   ├── login/index.vue            # 登录页
+        │   ├── dashboard/index.vue        # 首页
+        │   ├── profile/index.vue          # 个人中心
+        │   ├── user/index.vue             # 用户管理（仅管理员）
+        │   └── placeholder/index.vue      # 业务入口占位页
         └── assets/styles/index.css        # 学术蓝主题
 ```
 
@@ -148,7 +152,7 @@ npm install
 npm run dev
 ```
 
-浏览器打开 http://localhost:5174，可看到登录页与主框架（登录接口待实现，为占位）。
+浏览器打开 http://localhost:5174，登录后进入主框架（菜单按角色显示）。
 
 ---
 
@@ -158,13 +162,50 @@ npm run dev
 
 | 角色 | 账号 | 姓名 | 说明 |
 | --- | --- | --- | --- |
-| 管理员 | `admin` | 系统管理员 | 系统管理 |
-| 家属 | `family01` | 张伟 | 绑定老人：张建国、赵桂兰 |
+| 管理员 | `admin` | 系统管理员 | 可访问全部菜单，含用户管理 |
+| 家属 | `family01` | 张伟 | 绑定老人：张建国、赵桂兰；仅首页+个人中心 |
 | 家属 | `family02` | 李娜 | 绑定老人：王秀英、李德全 |
-| 护工 | `caregiver01` | 王芳 | 负责老人：张建国、王秀英 |
+| 护工 | `caregiver01` | 王芳 | 负责老人：张建国、王秀英；仅首页+个人中心 |
 | 护工 | `caregiver02` | 刘洋 | 负责老人：李德全、赵桂兰 |
 
 > 所有人物信息均为虚构，仅用于开发演示。
+
+### 模块1 接口一览
+
+| 方法 | 路径 | 说明 | 权限 |
+| --- | --- | --- | --- |
+| POST | `/api/auth/login` | 登录 | 公开 |
+| GET | `/api/auth/me` | 当前用户信息 | 登录 |
+| PUT | `/api/auth/password` | 修改密码（校验原密码） | 登录 |
+| PUT | `/api/auth/profile` | 修改姓名/手机号 | 登录 |
+| GET | `/api/user/page` | 分页查询家属/护工 | 仅管理员 |
+| POST | `/api/user` | 新增家属/护工 | 仅管理员 |
+| PUT | `/api/user/{id}` | 编辑用户 | 仅管理员 |
+| PUT | `/api/user/{id}/status` | 禁用/启用 | 仅管理员 |
+| PUT | `/api/user/{id}/password` | 重置密码 | 仅管理员 |
+| GET | `/api/health` | 健康检查 | 公开 |
+
+### 模块2 接口一览
+
+| 方法 | 路径 | 说明 | 权限 |
+| --- | --- | --- | --- |
+| POST | `/api/admission/apply` | 提交入住申请 | 仅家属 |
+| GET | `/api/admission/my` | 我的申请列表 | 仅家属 |
+| GET | `/api/admission/page` | 全部申请列表 | 仅管理员 |
+| POST | `/api/admission/review/{id}` | 审核（通过/拒绝） | 仅管理员 |
+| GET | `/api/elder/page` | 老人档案分页（不含身份证） | 仅管理员 |
+| GET | `/api/elder/{id}` | 老人档案详情（含身份证） | 仅管理员 |
+| PUT | `/api/elder/{id}` | 编辑老人档案 | 仅管理员 |
+| PUT | `/api/elder/{id}/status` | 变更老人状态 | 仅管理员 |
+| GET | `/api/room/list` | 房间列表 | 仅管理员 |
+| POST | `/api/room` | 新增房间 | 仅管理员 |
+| PUT | `/api/room/{id}` | 编辑房间 | 仅管理员 |
+| DELETE | `/api/room/{id}` | 删除房间 | 仅管理员 |
+| GET | `/api/room/bed/list` | 床位列表 | 仅管理员 |
+| POST | `/api/room/bed` | 新增床位 | 仅管理员 |
+| DELETE | `/api/room/bed/{id}` | 删除床位 | 仅管理员 |
+| POST | `/api/room/bed/assign` | 分配床位 | 仅管理员 |
+| POST | `/api/room/bed/change` | 换床 | 仅管理员 |
 
 ---
 
@@ -215,7 +256,7 @@ meal_plan（周食谱，全院统一，不绑定老人）
 
 ### 关键字段说明（本模块复核修订）
 
-- **elder**：`status` 枚举 0-待入住/1-在住/2-外出/3-退住；`care_level` 护理等级（1-4 级）；`diet_taboo` 饮食禁忌。
+- **elder**：`status` 枚举 0-待入住/1-在住/2-外出/3-退住，默认值 0（待入住）；`care_level` 护理等级（1-4 级）；`diet_taboo` 饮食禁忌。
 - **leave_application**：护工请假表，字段 `caregiver_user_id`、`leave_type`（1-事假/2-病假/3-年假/4-调休/5-其他）、`start_time`、`end_time`、`reason`、`status`、`reviewer_id`、`review_remark`。老人外出/退住走 `service_application`。
 - **meal_plan**：周食谱表，字段 `week_start`、`weekday`、`meal_type`、`menu`、`note`，不绑定单个老人。
 - **bill**：费用明细字段 `bed_fee`（床位费）、`care_fee`（护理费）、`meal_fee`（餐饮费）、`other_fee`（其他费）、`total`（总额 = 各项之和）。
@@ -255,11 +296,13 @@ meal_plan（周食谱，全院统一，不绑定老人）
 
 ## 九、遗留问题 / 后续工作
 
-- [ ] 本模块**未实现完整登录**（仅提供 JWT 工具类与前端登录页占位）。
-- [ ] 后端 `mapper`/`service`/`entity` 具体业务类待后续模块补充（当前仅有 BaseEntity 基类）。
-- [ ] 前端业务路由与菜单待后续按角色补充。
-- [ ] JWT 签名密钥通过环境变量 `JWT_SECRET` 注入，本地需自行设置（见 4.1）。
+- [x] 登录、当前用户、修改密码、个人中心、管理员用户管理（模块1 已完成）。
+- [x] JWT 拦截器（401）、角色校验（403）、数据范围校验工具（模块1 已完成）。
+- [x] 入住申请（提交/审核/建档）、老人档案（列表/详情/编辑/状态流转）、房间床位管理（模块2 已完成）。
+- [ ] 老人/照护/费用/公告等业务模块待后续模块实现（管理员菜单已预留占位入口）。
+- [ ] 数据范围校验工具已就绪，但尚未接入具体业务接口（业务接口在后续模块实现）。
 - [ ] 大模型 API 调用、ECharts 数据看板等业务功能后续实现（**API Key 不写入代码**）。
+- [ ] JWT 签名密钥通过环境变量 `JWT_SECRET` 注入，本地需自行设置（见 4.1）。
 
 ---
 

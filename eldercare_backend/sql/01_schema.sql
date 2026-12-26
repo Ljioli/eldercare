@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS `elder` (
     `emergency_phone`   VARCHAR(20) DEFAULT NULL COMMENT '紧急联系电话',
     `health_level`  TINYINT      DEFAULT 1 COMMENT '健康等级：1-自理 2-半自理 3-不能自理',
     `care_level`    TINYINT      DEFAULT 1 COMMENT '护理等级：1-一级护理 2-二级护理 3-三级护理 4-特级护理',
-    `status`        TINYINT      NOT NULL DEFAULT 2 COMMENT '状态：0-待入住 1-在住 2-外出 3-退住',
+    `status`        TINYINT      NOT NULL DEFAULT 0 COMMENT '状态：0-待入住 1-在住 2-外出 3-退住',
     `create_time`   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     `update_time`   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     PRIMARY KEY (`id`),
@@ -141,24 +141,33 @@ CREATE TABLE IF NOT EXISTS `caregiver_assignment` (
 -- 说明：老人入住申请由家属提交；老人外出/退住走 service_application，不在此表
 -- ---------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `admission_application` (
-    `id`            BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-    `elder_id`      BIGINT       NOT NULL COMMENT '申请入住的老人ID（elder.id）',
-    `applicant_id`  BIGINT       NOT NULL COMMENT '申请人家属用户ID（sys_user.id）',
-    `room_id`       BIGINT       DEFAULT NULL COMMENT '意向房间ID（room.id）',
-    `bed_id`        BIGINT       DEFAULT NULL COMMENT '意向床位ID（bed.id）',
-    `expected_date` DATE         DEFAULT NULL COMMENT '期望入住日期',
-    `status`        TINYINT      NOT NULL DEFAULT 0 COMMENT '状态：0-待审核 1-已通过 2-已驳回 3-已入住',
-    `remark`        VARCHAR(500) DEFAULT NULL COMMENT '备注',
-    `review_time`   DATETIME     DEFAULT NULL COMMENT '审核时间',
-    `reviewer_id`   BIGINT       DEFAULT NULL COMMENT '审核人管理员ID（sys_user.id）',
-    `create_time`   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    `update_time`   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `id`               BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+    `elder_id`         BIGINT       DEFAULT NULL COMMENT '申请入住的老人ID（elder.id），提交时为空，审核通过后自动建档回填',
+    `applicant_id`     BIGINT       NOT NULL COMMENT '申请人家属用户ID（sys_user.id）',
+    `elder_name`       VARCHAR(64)  NOT NULL COMMENT '老人姓名',
+    `gender`           TINYINT      NOT NULL DEFAULT 1 COMMENT '老人性别：1-男 2-女',
+    `birth_date`       DATE         DEFAULT NULL COMMENT '老人出生日期',
+    `care_level`       TINYINT      DEFAULT 1 COMMENT '护理等级：1-一级护理 2-二级护理 3-三级护理 4-特级护理',
+    `diet_taboo`       TEXT         DEFAULT NULL COMMENT '饮食禁忌',
+    `medical_history`  TEXT         DEFAULT NULL COMMENT '既往病史',
+    `emergency_contact` VARCHAR(64) DEFAULT NULL COMMENT '紧急联系人姓名',
+    `emergency_phone`  VARCHAR(20)  DEFAULT NULL COMMENT '紧急联系电话',
+    `room_id`          BIGINT       DEFAULT NULL COMMENT '意向房间ID（room.id）',
+    `bed_id`           BIGINT       DEFAULT NULL COMMENT '意向床位ID（bed.id）',
+    `expected_date`    DATE         DEFAULT NULL COMMENT '期望入住日期',
+    `status`           TINYINT      NOT NULL DEFAULT 0 COMMENT '状态：0-待审核 1-已通过 2-已驳回 3-已入住',
+    `reject_reason`    VARCHAR(500) DEFAULT NULL COMMENT '驳回原因（拒绝时必填）',
+    `remark`           VARCHAR(500) DEFAULT NULL COMMENT '备注',
+    `review_time`      DATETIME     DEFAULT NULL COMMENT '审核时间',
+    `reviewer_id`      BIGINT       DEFAULT NULL COMMENT '审核人管理员ID（sys_user.id）',
+    `create_time`      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time`      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
     PRIMARY KEY (`id`),
     KEY `idx_elder_id` (`elder_id`),
     KEY `idx_applicant_id` (`applicant_id`),
     KEY `idx_status` (`status`),
     CONSTRAINT `fk_admission_elder` FOREIGN KEY (`elder_id`) REFERENCES `elder` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='入住申请表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='入住申请表（家属提交老人入住申请，审核通过自动建档）';
 
 -- ---------------------------------------------------------------
 -- 表 08：service_application 服务申请/工单表
